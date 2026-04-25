@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบบันทึกเวลาทำงาน (Mobile-Friendly)</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap');
+
+        :root {
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --success: #10b981;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+            margin-bottom: 24px;
+        }
+
+        h2, h3 {
+            color: #1e293b;
+            margin-top: 0;
+            text-align: center;
+            font-size: 20px;
+            margin-bottom: 20px;
+        }
+
+        .grid-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        /* บังคับให้เป็น 1 คอลัมน์เมื่อจอมือถือ */
+        @media (max-width: 600px) {
+            .grid-form { grid-template-columns: 1fr; }
+            .card { padding: 16px; }
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        /* ปรับขนาด Input ให้จิ้มง่ายบนมือถือ และฟอนต์ 16px ป้องกัน iOS Zoom */
+        input[type="date"], select {
+            padding: 14px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 16px; 
+            cursor: pointer;
+            background-color: #fafafa;
+            color: var(--text-main);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="date"]:focus, select:focus {
+            border-color: var(--primary);
+        }
+
+        .time-picker {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .time-picker select {
+            flex: 1;
+            text-align: center;
+            text-align-last: center;
+        }
+
+        .time-picker span {
+            font-weight: bold;
+            color: var(--text-muted);
+        }
+
+        .checkbox-group {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            background: #fef3c7;
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid #fde68a;
+            color: #92400e;
+            margin-top: 4px;
+        }
+
+        .checkbox-group input {
+            margin-right: 12px;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #d97706;
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 600;
+            color: #92400e;
+            cursor: pointer;
+        }
+
+        button {
+            grid-column: 1 / -1;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 16px;
+            font-size: 16px;
+            font-family: inherit;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+            margin-top: 8px;
+        }
+
+        button:hover { background-color: var(--primary-hover); transform: translateY(-1px); }
+        button:active { transform: translateY(1px); }
+
+        .btn-danger {
+            background-color: var(--danger);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+            width: 100%;
+        }
+        .btn-danger:hover { background-color: var(--danger-hover); }
+
+        /* การจัดรูปแบบตารางสำหรับ Desktop */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 15px;
+        }
+        th, td {
+            border: 1px solid var(--border-color);
+            padding: 14px 10px;
+            text-align: center;
+        }
+        th { background-color: #f8fafc; color: #475569; font-weight: 600; }
+        
+        .net-time { font-weight: 600; color: var(--success); }
+        .lack-time { font-weight: 600; color: var(--danger); }
+        
+        .delete-btn {
+            background: none;
+            border: none;
+            color: var(--danger);
+            font-size: 18px;
+            padding: 8px;
+            margin: 0;
+            box-shadow: none;
+            cursor: pointer;
+        }
+
+        /* เปลี่ยนตารางเป็นรูปแบบการ์ด เมื่อใช้งานบนมือถือ (สำคัญมาก) */
+        @media (max-width: 600px) {
+            table, thead, tbody, th, td, tr {
+                display: block;
+            }
+            thead tr {
+                position: absolute;
+                top: -9999px;
+                left: -9999px;
+            }
+            tr { 
+                border: 1px solid var(--border-color); 
+                margin-bottom: 16px; 
+                border-radius: 12px; 
+                background: #fff;
+                overflow: hidden;
+            }
+            td {
+                border: none;
+                border-bottom: 1px solid #f1f5f9;
+                position: relative;
+                padding: 12px 12px 12px 45%;
+                text-align: right;
+            }
+            td:last-child { border-bottom: 0; text-align: center; padding: 12px; }
+            td:last-child .delete-btn { background-color: #fee2e2; width: 100%; border-radius: 6px; font-size: 15px;}
+            td::before {
+                position: absolute;
+                top: 12px;
+                left: 12px;
+                width: 40%;
+                white-space: nowrap;
+                text-align: left;
+                font-weight: 500;
+                color: var(--text-muted);
+                content: attr(data-label); /* ดึงข้อความหัวตารางมาแสดง */
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="card">
+            <h2>⏱️ บันทึกเวลาทำงาน</h2>
+            <form id="workForm" class="grid-form">
+                
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label>📅 วันที่ทำงาน</label>
+                    <input type="date" id="workDate" required>
+                </div>
+
+                <div class="form-group">
+                    <label>🟢 เวลาเข้างาน</label>
+                    <div class="time-picker">
+                        <select id="startH"></select><span>:</span><select id="startM"></select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>🔴 เวลาออกงาน</label>
+                    <div class="time-picker">
+                        <select id="endH"></select><span>:</span><select id="endM"></select>
+                    </div>
+                </div>
+
+                <div class="checkbox-group">
+                    <input type="checkbox" id="noBreak" onchange="toggleBreak()">
+                    <label for="noBreak">วันนี้ทำยาว (ไม่มีการพัก)</label>
+                </div>
+
+                <div class="form-group break-input">
+                    <label>☕ เริ่มพัก</label>
+                    <div class="time-picker">
+                        <select id="breakStartH"></select><span>:</span><select id="breakStartM"></select>
+                    </div>
+                </div>
+
+                <div class="form-group break-input">
+                    <label>☕ สิ้นสุดพัก</label>
+                    <div class="time-picker">
+                        <select id="breakEndH"></select><span>:</span><select id="breakEndM"></select>
+                    </div>
+                </div>
+
+                <button type="submit">💾 บันทึกข้อมูล</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3>ประวัติการทำงาน</h3>
+            <table id="historyTable">
+                <thead>
+                    <tr>
+                        <th>วันที่</th>
+                        <th>เวลาเข้า - ออก</th>
+                        <th>ช่วงเวลาพัก</th>
+                        <th>หักพัก (นาที)</th>
+                        <th>ชั่วโมงทำงานสุทธิ</th>
+                        <th>สถานะ (เป้า 8 ชม.)</th>
+                        <th>จัดการ</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    </tbody>
+            </table>
+            <button class="btn-danger" style="margin-top: 20px;" onclick="clearAllData()">🗑️ ล้างข้อมูลทั้งหมด</button>
+        </div>
+    </div>
+
+    <script>
+        function populateTimeSelects() {
+            const hours = Array.from({length: 24}, (_, i) => i.toString().padStart(2, '0'));
+            const mins = Array.from({length: 60}, (_, i) => i.toString().padStart(2, '0'));
+
+            const populate = (id, options, defaultVal) => {
+                const el = document.getElementById(id);
+                if(!el) return;
+                options.forEach(opt => {
+                    let selected = opt === defaultVal ? 'selected' : '';
+                    el.innerHTML += `<option value="${opt}" ${selected}>${opt}</option>`;
+                });
+            };
+
+            populate('startH', hours, '08'); populate('startM', mins, '30');
+            populate('endH', hours, '17'); populate('endM', mins, '30');
+            populate('breakStartH', hours, '12'); populate('breakStartM', mins, '00');
+            populate('breakEndH', hours, '13'); populate('breakEndM', mins, '00');
+        }
+
+        populateTimeSelects();
+        document.getElementById('workDate').valueAsDate = new Date();
+
+        function toggleBreak() {
+            const isNoBreak = document.getElementById('noBreak').checked;
+            const breakInputs = document.querySelectorAll('.break-input');
+            breakInputs.forEach(el => {
+                el.style.opacity = isNoBreak ? '0.4' : '1';
+                el.style.pointerEvents = isNoBreak ? 'none' : 'auto';
+            });
+        }
+
+        function timeToMins(h, m) { return (parseInt(h) * 60) + parseInt(m); }
+
+        function formatMinsToText(mins) {
+            let h = Math.floor(mins / 60);
+            let m = mins % 60;
+            return `${h} ชม. ${m} นาที`;
+        }
+
+        document.getElementById('workForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const date = document.getElementById('workDate').value;
+            // เปลี่ยนรูปแบบวันที่จาก YYYY-MM-DD เป็น DD/MM/YYYY
+            const dateObj = new Date(date);
+            const displayDate = `${dateObj.getDate().toString().padStart(2, '0')}/${(dateObj.getMonth() + 1).toString().padStart(2, '0')}/${dateObj.getFullYear() + 543}`;
+
+            const noBreak = document.getElementById('noBreak').checked;
+            const startH = document.getElementById('startH').value;
+            const startM = document.getElementById('startM').value;
+            const endH = document.getElementById('endH').value;
+            const endM = document.getElementById('endM').value;
+            const bStartH = document.getElementById('breakStartH').value;
+            const bStartM = document.getElementById('breakStartM').value;
+            const bEndH = document.getElementById('breakEndH').value;
+            const bEndM = document.getElementById('breakEndM').value;
+
+            let startMins = timeToMins(startH, startM);
+            let endMins = timeToMins(endH, endM);
+            if (endMins < startMins) endMins += 24 * 60; 
+            let totalWorkMins = endMins - startMins;
+
+            let totalBreakMins = 0;
+            let breakText = "-";
+            
+            if (!noBreak) {
+                let bStartMins = timeToMins(bStartH, bStartM);
+                let bEndMins = timeToMins(bEndH, bEndM);
+                if (bEndMins < bStartMins) bEndMins += 24 * 60;
+                totalBreakMins = bEndMins - bStartMins;
+                breakText = `${bStartH}:${bStartM} - ${bEndH}:${bEndM}`;
+            }
+
+            let netMins = totalWorkMins - totalBreakMins;
+            if (netMins < 0) netMins = 0;
+
+            const record = {
+                id: Date.now(),
+                sortDate: date,
+                displayDate: displayDate,
+                timeText: `${startH}:${startM} - ${endH}:${endM}`,
+                breakText: breakText,
+                breakMins: totalBreakMins,
+                netMins: netMins
+            };
+
+            let records = JSON.parse(localStorage.getItem('workRecords')) || [];
+            records.push(record);
+            records.sort((a, b) => new Date(a.sortDate) - new Date(b.sortDate));
+            localStorage.setItem('workRecords', JSON.stringify(records));
+            
+            renderTable();
+            // เลื่อนหน้าจอลงไปที่ตารางอัตโนมัติ
+            document.getElementById('historyTable').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            
+            let records = JSON.parse(localStorage.getItem('workRecords')) || [];
+            const targetMins = 8 * 60;
+
+            if (records.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 30px; color:#94a3b8;">ยังไม่มีข้อมูลการทำงาน</td></tr>`;
+                return;
+            }
+
+            records.forEach(rec => {
+                let statusText = "";
+                let statusClass = "";
+                
+                if (rec.netMins >= targetMins) {
+                    statusText = "✅ ครบ 8 ชม.";
+                    statusClass = "net-time";
+                } else {
+                    let lack = targetMins - rec.netMins;
+                    statusText = `❌ ขาด ${formatMinsToText(lack)}`;
+                    statusClass = "lack-time";
+                }
+
+                // สังเกต data-label สำหรับใช้แสดงผลบนมือถือ
+                let row = `
+                    <tr>
+                        <td data-label="📅 วันที่">${rec.displayDate}</td>
+                        <td data-label="⏰ เข้า - ออก">${rec.timeText}</td>
+                        <td data-label="☕ ช่วงเวลาพัก">${rec.breakText}</td>
+                        <td data-label="➖ หักพัก (นาที)">${rec.breakMins} นาที</td>
+                        <td data-label="✨ ทำงานสุทธิ" class="${statusClass}">${formatMinsToText(rec.netMins)}</td>
+                        <td data-label="🎯 สถานะ" class="${statusClass}">${statusText}</td>
+                        <td data-label=""><button class="delete-btn" onclick="deleteRecord(${rec.id})">❌ ลบข้อมูล</button></td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        function deleteRecord(id) {
+            if(confirm('ต้องการลบข้อมูลของวันนี้ใช่หรือไม่?')) {
+                let records = JSON.parse(localStorage.getItem('workRecords')) || [];
+                records = records.filter(r => r.id !== id);
+                localStorage.setItem('workRecords', JSON.stringify(records));
+                renderTable();
+            }
+        }
+
+        function clearAllData() {
+            let records = JSON.parse(localStorage.getItem('workRecords')) || [];
+            if(records.length === 0) return;
+            
+            if(confirm('⚠️ คำเตือน: ข้อมูลทั้งหมดจะถูกลบอย่างถาวร คุณแน่ใจหรือไม่?')) {
+                localStorage.removeItem('workRecords');
+                renderTable();
+            }
+        }
+
+        renderTable();
+        toggleBreak();
+    </script>
+</body>
+</html>
